@@ -55,6 +55,7 @@ describe("system clipboard register resolution", function()
   after_each(function()
     utils.get_register_info = original_get_register_info
     system_clipboard.config.clipboard_register = nil
+    system_clipboard.state.register_on_focus_lost = nil
     vim.api.nvim_set_option_value("clipboard", original_clipboard, {})
   end)
 
@@ -74,6 +75,17 @@ describe("system clipboard register resolution", function()
     local registers = capture_registers()
 
     system_clipboard.on_focus_lost()
+    system_clipboard.on_focus_gained()
+
+    assert.are.same({ "*", "*" }, registers)
+  end)
+
+  it("uses the focus-lost register when clipboard changes before focus gain", function()
+    vim.api.nvim_set_option_value("clipboard", "unnamed", {})
+    local registers = capture_registers()
+
+    system_clipboard.on_focus_lost()
+    vim.api.nvim_set_option_value("clipboard", "unnamedplus", {})
     system_clipboard.on_focus_gained()
 
     assert.are.same({ "*", "*" }, registers)

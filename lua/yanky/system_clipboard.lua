@@ -2,6 +2,7 @@ local utils = require("yanky.utils")
 
 local system_clipboard = {
   state = {
+    register_on_focus_lost = nil,
     reg_info_on_focus_lost = nil,
   },
 }
@@ -48,13 +49,17 @@ function system_clipboard.setup()
 end
 
 function system_clipboard.on_focus_lost()
-  system_clipboard.state.reg_info_on_focus_lost = utils.get_register_info(get_clipboard_register())
+  local register = get_clipboard_register()
+  system_clipboard.state.register_on_focus_lost = register
+  system_clipboard.state.reg_info_on_focus_lost = utils.get_register_info(register)
 end
 
 function system_clipboard.on_focus_gained()
-  local new_reg_info = utils.get_register_info(get_clipboard_register())
+  local register = system_clipboard.state.register_on_focus_lost or get_clipboard_register()
+  local new_reg_info = utils.get_register_info(register)
 
   if new_reg_info == nil then
+    system_clipboard.state.register_on_focus_lost = nil
     system_clipboard.state.reg_info_on_focus_lost = nil
     return
   end
@@ -66,6 +71,7 @@ function system_clipboard.on_focus_gained()
     system_clipboard.history.push(new_reg_info, { source = "clipboard" })
   end
 
+  system_clipboard.state.register_on_focus_lost = nil
   system_clipboard.state.reg_info_on_focus_lost = nil
 end
 
