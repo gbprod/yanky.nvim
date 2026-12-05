@@ -58,14 +58,9 @@ function system_clipboard.on_focus_gained()
   local register = system_clipboard.state.register_on_focus_lost or get_clipboard_register()
   local new_reg_info = utils.get_register_info(register)
 
-  if new_reg_info == nil then
-    system_clipboard.state.register_on_focus_lost = nil
-    system_clipboard.state.reg_info_on_focus_lost = nil
-    return
-  end
-
   if
-    system_clipboard.state.reg_info_on_focus_lost ~= nil
+    new_reg_info ~= nil
+    and system_clipboard.state.reg_info_on_focus_lost ~= nil
     and not vim.deep_equal(system_clipboard.state.reg_info_on_focus_lost, new_reg_info)
   then
     system_clipboard.history.push(new_reg_info, { source = "clipboard" })

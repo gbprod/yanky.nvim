@@ -47,9 +47,10 @@ describe("system clipboard register resolution", function()
 
     vim.api.nvim_set_option_value("clipboard", "", {})
     yanky.setup({
-      ring = { storage = "memory" },
+      ring = { storage = "memory", sync_with_numbered_registers = false },
       system_clipboard = { sync_with_ring = false },
     })
+    yanky.history.clear()
   end)
 
   after_each(function()
@@ -89,5 +90,32 @@ describe("system clipboard register resolution", function()
     system_clipboard.on_focus_gained()
 
     assert.are.same({ "*", "*" }, registers)
+  end)
+
+  it("pushes the changed clipboard value to the ring", function()
+    local values = {
+      { regcontents = "old", regtype = "v" },
+      { regcontents = "new", regtype = "v" },
+    }
+    local calls = 0
+    utils.get_register_info = function(_)
+      calls = calls + 1
+      return values[calls]
+    end
+
+    system_clipboard.on_focus_lost()
+    system_clipboard.on_focus_gained()
+
+    assert.are.same({ regcontents = "new", regtype = "v" }, yanky.history.first())
+  end)
+
+  it("does not push when there is no focus-loss baseline", function()
+    vim.api.nvim_set_option_value("clipboard", "unnamedplus", {})
+    local registers = capture_registers()
+
+    system_clipboard.on_focus_gained()
+
+    assert.are.same({ "+" }, registers)
+    assert.is_nil(yanky.history.first())
   end)
 end)
