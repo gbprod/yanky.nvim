@@ -64,14 +64,15 @@ function utils.get_register(register)
   return register
 end
 
-local register_info_id = 0
-
+-- `silent!` suppresses provider messages (for example, reading an empty Wayland
+-- clipboard), but it also hides genuine errors. Those errors are reported as a
+-- nil result.
 local function silent_get_expr(expr_name, register)
-  register_info_id = register_info_id + 1
-  local var_name = ("_yanky_register_info_%d"):format(register_info_id)
+  local var_name = "_yanky_register_info"
+  local previous = vim.g[var_name]
   local ok = pcall(vim.cmd, ("silent! let g:%s = %s(%s)"):format(var_name, expr_name, vim.fn.string(register)))
   local value = ok and vim.g[var_name] or nil
-  vim.g[var_name] = nil
+  vim.g[var_name] = previous
   return value
 end
 
