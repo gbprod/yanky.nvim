@@ -65,7 +65,10 @@ function yanky.setup(options)
 end
 
 function yanky.init_history()
-  yanky.history.push(utils.get_register_info(utils.get_default_register()), { source = "init" })
+  local default_register = utils.get_default_register()
+  if yanky.config.options.system_clipboard.sync_with_ring or (default_register ~= "+" and default_register ~= "*") then
+    yanky.history.push(utils.get_register_info(default_register), { source = "init" })
+  end
   yanky.history.sync_with_numbered_registers()
 end
 
