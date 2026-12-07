@@ -1,71 +1,71 @@
+local utils = require("yanky.utils")
+
 local wrappers = {}
 
-function wrappers.linewise(next)
-  return function(state, callback)
-    local body = vim.fn.getreg(state.register)
-    local type = vim.fn.getregtype(state.register)
+local function with_transformed_register(state, next, callback, transform)
+  local body = vim.fn.getreg(state.register)
+  local regtype = vim.fn.getregtype(state.register)
+  local new_body, new_regtype = transform(body, regtype)
 
-    vim.fn.setreg(state.register, body, "l")
+  local orig_register = state.register
+  local target_register = orig_register
+  local restore_body, restore_regtype = body, regtype
 
+  if utils.is_readonly_register(orig_register) then
+    target_register = utils.get_default_register()
+    restore_body = vim.fn.getreg(target_register)
+    restore_regtype = vim.fn.getregtype(target_register)
+    state.register = target_register
+  end
+
+  vim.fn.setreg(target_register, new_body, new_regtype)
+
+  local ok, err = pcall(function()
     if nil == next then
       callback(state)
     else
       next(state, callback)
     end
+  end)
 
-    vim.fn.setreg(state.register, body, type)
+  state.register = orig_register
+  vim.fn.setreg(target_register, restore_body, restore_regtype)
+
+  if not ok then
+    error(err)
+  end
+end
+
+function wrappers.linewise(next)
+  return function(state, callback)
+    with_transformed_register(state, next, callback, function(body)
+      return body, "l"
+    end)
   end
 end
 
 function wrappers.charwise(next)
   return function(state, callback)
-    local body = vim.fn.getreg(state.register)
-    local type = vim.fn.getregtype(state.register)
-
-    local reformated_body = body:gsub("\n$", "")
-    vim.fn.setreg(state.register, reformated_body, "c")
-
-    if nil == next then
-      callback(state)
-    else
-      next(state, callback)
-    end
-
-    vim.fn.setreg(state.register, body, type)
+    with_transformed_register(state, next, callback, function(body)
+      return body:gsub("\n$", ""), "c"
+    end)
   end
 end
 
 function wrappers.blockwise(next)
   return function(state, callback)
-    local body = vim.fn.getreg(state.register)
-    local type = vim.fn.getregtype(state.register)
-
-    vim.fn.setreg(state.register, body, "b")
-
-    if nil == next then
-      callback(state)
-    else
-      next(state, callback)
-    end
-
-    vim.fn.setreg(state.register, body, type)
+    with_transformed_register(state, next, callback, function(body)
+      return body, "b"
+    end)
   end
 end
 
 function wrappers.trim_and_join_lines(next)
   return function(state, callback)
-    local body = vim.fn.getreg(state.register)
-
-    local reformated_body = body:gsub("%s*\r?\n%s*", " "):gsub("^%s*", ""):gsub("%s*$", "")
-    vim.fn.setreg(state.register, reformated_body, vim.fn.getregtype(state.register))
-
-    if nil == next then
-      callback(state)
-    else
-      next(state, callback)
-    end
-
-    vim.fn.setreg(state.register, body, vim.fn.getregtype(state.register))
+    with_transformed_register(state, next, callback, function(body, regtype)
+      local reformated_body = body:gsub("%s*\r?\n%s*", " "):gsub("^%s*", ""):gsub("%s*$", "")
+      return reformated_body, regtype
+    end)
   end
 end
 
@@ -104,20 +104,9 @@ end
 
 function wrappers.remove_carriage_return(next)
   return function(state, callback)
-    local body = vim.fn.getreg(state.register)
-    local type = vim.fn.getregtype(state.register)
-
-    local reformated_body = body:gsub("\r", "")
-
-    vim.fn.setreg(state.register, reformated_body, type)
-
-    if nil == next then
-      callback(state)
-    else
-      next(state, callback)
-    end
-
-    vim.fn.setreg(state.register, body, type)
+    with_transformed_register(state, next, callback, function(body, regtype)
+      return body:gsub("\r", ""), regtype
+    end)
   end
 end
 

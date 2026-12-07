@@ -228,7 +228,7 @@ function yanky.cycle(direction)
     end
   end
 
-  yanky.ring.state.register = yanky.ring.state.register ~= "=" and yanky.ring.state.register
+  yanky.ring.state.register = not utils.is_readonly_register(yanky.ring.state.register) and yanky.ring.state.register
     or utils.get_default_register()
 
   utils.use_temporary_register(yanky.ring.state.register, next_content, function()
