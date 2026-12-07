@@ -11,13 +11,15 @@ function system_clipboard.setup()
   system_clipboard.config.clipboard_register = system_clipboard.config.clipboard_register or utils.get_system_register()
   system_clipboard.history = require("yanky.history")
 
+  local augroup = vim.api.nvim_create_augroup("YankySyncClipboard", { clear = true })
+
   if system_clipboard.config.sync_with_ring then
     local focused_real = true -- realtime state of focus
     local focused_delayed = true -- delayed state of focus
 
     local timer = nil
     vim.api.nvim_create_autocmd({ "FocusGained", "FocusLost" }, {
-      group = vim.api.nvim_create_augroup("YankySyncClipboard", { clear = true }),
+      group = augroup,
       callback = function(ev)
         if ev.event == "FocusLost" then
           focused_real = false
