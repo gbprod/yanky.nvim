@@ -2,6 +2,18 @@ local utils = {}
 
 local blockwise_mode = vim.api.nvim_replace_termcodes("<C-v>", true, false, true)
 
+local readonly_registers = {
+  ["%"] = true,
+  ["#"] = true,
+  ["."] = true,
+  [":"] = true,
+  ["="] = true,
+}
+
+function utils.is_readonly_register(register)
+  return readonly_registers[register] == true
+end
+
 function utils.is_visual_mode()
   local mode = vim.fn.mode()
 
