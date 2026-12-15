@@ -151,6 +151,10 @@ end
 
 function yanky.init_ring(type, register, count, is_visual, callback)
   register = (register ~= '"' and register ~= "_") and register or utils.get_default_register()
+  -- During a multicursor cascade, each cursor has its own unnamed register but clipboard registers are shared
+  if vim.v.cascading and register == utils.get_default_register() then
+    register = '"'
+  end
 
   local reg_content = vim.fn.getreg(register)
   if nil == reg_content or "" == reg_content then
